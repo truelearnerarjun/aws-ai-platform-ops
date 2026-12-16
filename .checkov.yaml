@@ -1,0 +1,54 @@
+# Checkov is a hard gate in CI. Every skip below is a deliberate, documented trade-off
+# for a portfolio platform with a <$10/month budget. Anything not listed here fails the build.
+framework:
+  - terraform
+  - terraform_plan
+compact: true
+quiet: true
+skip-check:
+  # --- Customer-managed KMS keys ($1/month each). AWS-managed keys still encrypt everything at rest.
+  - CKV_AWS_119   # DynamoDB CMK (SSE with AWS-owned key is on)
+  - CKV_AWS_136   # ECR KMS (AES256 is on)
+  - CKV_AWS_145   # Console bucket KMS (SSE-S3 is on; public static assets)
+  - CKV_AWS_147   # CodeBuild CMK
+  - CKV_AWS_158   # CloudWatch Logs CMK (service-side encryption is on)
+  - CKV_AWS_173   # Lambda env var CMK (no secrets in env; secrets live in SSM SecureString)
+  - CKV_AWS_219   # CodePipeline artifact CMK (bucket uses aws:kms with the AWS-managed key)
+  - CKV_AWS_337   # SSM SecureString CMK (aws/ssm key)
+  # --- Paid logging / replication / redundancy not worth it at this scale
+  - CKV_AWS_18    # S3 access logging
+  - CKV_AWS_86    # CloudFront access logging
+  - CKV_AWS_91    # ALB access logging (ephemeral demo)
+  - CKV2_AWS_31   # WAF logging (sampled requests + CloudWatch metrics are enabled)
+  - CKV_AWS_144   # S3 cross-region replication
+  - CKV2_AWS_62   # S3 event notifications
+  - CKV_AWS_310   # CloudFront origin failover
+  - CKV_AWS_338   # 1-year log retention (14 days is enough for incident analysis)
+  - CKV_AWS_65    # ECS Container Insights (per-metric billing; ALB + service metrics are used instead)
+  # --- No custom domain: CloudFront default cert (TLS 1.2+ enforced by CloudFront) and an HTTP-only demo ALB
+  - CKV2_AWS_42   # CloudFront custom certificate
+  - CKV_AWS_174   # minimum_protocol_version is ignored with the default certificate
+  - CKV_AWS_2     # ALB HTTPS listener (needs an ACM cert for a domain; demo is ephemeral)
+  - CKV_AWS_103   # ALB TLS policy (same reason)
+  - CKV2_AWS_20   # ALB HTTP->HTTPS redirect (same reason)
+  - CKV_AWS_378   # HTTP to targets inside the VPC
+  - CKV_AWS_260   # Port 80 open to the internet: it is the public demo entry point, behind WAF
+  # --- Edge WAF on CloudFront costs $5+/month; the console is static and the API is auth-gated + rate-capped
+  - CKV_AWS_68
+  - CKV2_AWS_47
+  - CKV_AWS_374   # Geo restriction (public portfolio)
+  # --- Ephemeral by design
+  - CKV_AWS_150   # ALB deletion protection would block the scheduled auto-teardown
+  - CKV_AWS_333   # Public IPs on tasks: no NAT gateway (~$32/month); inbound is ALB-only via security group
+  # --- Lambda
+  - CKV_AWS_115   # Reserved concurrency: new accounts cannot reserve below 10 unreserved; chat has a daily cap instead
+  - CKV_AWS_116   # DLQ: functions are invoked synchronously (Function URL, Step Functions with retries)
+  - CKV_AWS_117   # VPC Lambdas would need NAT or interface endpoints to reach Bedrock/AWS APIs
+  - CKV_AWS_272   # Code signing (requires a signing profile; artifact built by the pipeline itself)
+  # --- Misc
+  - CKV_AWS_316   # Privileged CodeBuild: required to build the container image with Docker
+  - CKV2_AWS_34   # Demo state parameter holds a public URL, not a secret
+  - CKV_AWS_356   # CI role "*" resources: Describe/List APIs without resource-level permissions
+  - CKV_AWS_394   # AZ zone-id pinning (2 AZs picked from available, region fixed)
+  - CKV2_AWS_76   # False positive: graph check can't follow the count-conditional WAF association;
+                  # the Log4j KnownBadInputs rule itself passes CKV_AWS_192.

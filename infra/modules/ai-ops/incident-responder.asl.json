@@ -1,0 +1,80 @@
+{
+  "Comment": "AI incident responder: CloudWatch alarm -> gather context -> Claude root-cause analysis -> guarded remediation -> report",
+  "StartAt": "CollectContext",
+  "States": {
+    "CollectContext": {
+      "Type": "Task",
+      "Resource": "${collect_arn}",
+      "Retry": [
+        {
+          "ErrorEquals": ["Lambda.ServiceException", "Lambda.TooManyRequestsException", "States.Timeout"],
+          "IntervalSeconds": 2,
+          "MaxAttempts": 3,
+          "BackoffRate": 2
+        }
+      ],
+      "Next": "AnalyzeWithClaude"
+    },
+    "AnalyzeWithClaude": {
+      "Type": "Task",
+      "Resource": "${analyze_arn}",
+      "Retry": [
+        {
+          "ErrorEquals": ["Lambda.ServiceException", "Lambda.TooManyRequestsException", "States.Timeout"],
+          "IntervalSeconds": 5,
+          "MaxAttempts": 3,
+          "BackoffRate": 2
+        }
+      ],
+      "Next": "ShouldRemediate"
+    },
+    "ShouldRemediate": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "And": [
+            { "Variable": "$.analysis.auto_remediate_allowed", "BooleanEquals": true },
+            {
+              "Not": { "Variable": "$.analysis.recommended_action", "StringEquals": "none" }
+            }
+          ],
+          "Next": "Remediate"
+        }
+      ],
+      "Default": "RecordAndNotify"
+    },
+    "Remediate": {
+      "Type": "Task",
+      "Resource": "${remediate_arn}",
+      "Retry": [
+        {
+          "ErrorEquals": ["Lambda.ServiceException", "Lambda.TooManyRequestsException"],
+          "IntervalSeconds": 2,
+          "MaxAttempts": 2,
+          "BackoffRate": 2
+        }
+      ],
+      "Catch": [
+        {
+          "ErrorEquals": ["States.ALL"],
+          "ResultPath": "$.remediation_error",
+          "Next": "RecordAndNotify"
+        }
+      ],
+      "Next": "RecordAndNotify"
+    },
+    "RecordAndNotify": {
+      "Type": "Task",
+      "Resource": "${record_arn}",
+      "Retry": [
+        {
+          "ErrorEquals": ["States.ALL"],
+          "IntervalSeconds": 2,
+          "MaxAttempts": 3,
+          "BackoffRate": 2
+        }
+      ],
+      "End": true
+    }
+  }
+}

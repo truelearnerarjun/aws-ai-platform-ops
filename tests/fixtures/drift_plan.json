@@ -1,0 +1,77 @@
+{
+  "format_version": "1.2",
+  "terraform_version": "1.14.2",
+  "resource_drift": [
+    {
+      "address": "aws_security_group.alb",
+      "mode": "managed",
+      "type": "aws_security_group",
+      "name": "alb",
+      "change": {
+        "actions": ["update"],
+        "before": {
+          "id": "sg-0123456789abcdef0",
+          "name": "aiops-demo-alb",
+          "ingress": [{"from_port": 80, "to_port": 80, "protocol": "tcp", "cidr_blocks": ["0.0.0.0/0"]}]
+        },
+        "after": {
+          "id": "sg-0123456789abcdef0",
+          "name": "aiops-demo-alb",
+          "ingress": [
+            {"from_port": 80, "to_port": 80, "protocol": "tcp", "cidr_blocks": ["0.0.0.0/0"]},
+            {"from_port": 22, "to_port": 22, "protocol": "tcp", "cidr_blocks": ["0.0.0.0/0"]}
+          ]
+        },
+        "after_unknown": {},
+        "before_sensitive": {},
+        "after_sensitive": {}
+      }
+    },
+    {
+      "address": "aws_dynamodb_table.events",
+      "mode": "managed",
+      "type": "aws_dynamodb_table",
+      "name": "events",
+      "change": {
+        "actions": ["update"],
+        "before": {"id": "aiops-events", "name": "aiops-events", "tags": {"Project": "aiops"},
+                   "tags_all": {"Project": "aiops", "ManagedBy": "terraform"}},
+        "after": {"id": "aiops-events", "name": "aiops-events", "tags": {"Project": "aiops", "CostCenter": "portfolio"},
+                  "tags_all": {"Project": "aiops", "ManagedBy": "terraform", "CostCenter": "portfolio"}},
+        "after_unknown": {},
+        "before_sensitive": {},
+        "after_sensitive": {}
+      }
+    }
+  ],
+  "resource_changes": [
+    {
+      "address": "aws_security_group.alb",
+      "mode": "managed",
+      "type": "aws_security_group",
+      "name": "alb",
+      "change": {
+        "actions": ["update"],
+        "before": {"id": "sg-0123456789abcdef0", "ingress": [{"from_port": 22}, {"from_port": 80}]},
+        "after": {"id": "sg-0123456789abcdef0", "ingress": [{"from_port": 80}]},
+        "after_unknown": {},
+        "before_sensitive": {},
+        "after_sensitive": {}
+      }
+    },
+    {
+      "address": "aws_dynamodb_table.events",
+      "mode": "managed",
+      "type": "aws_dynamodb_table",
+      "name": "events",
+      "change": {
+        "actions": ["update"],
+        "before": {"id": "aiops-events", "tags": {"Project": "aiops", "CostCenter": "portfolio"}},
+        "after": {"id": "aiops-events", "tags": {"Project": "aiops"}},
+        "after_unknown": {},
+        "before_sensitive": {},
+        "after_sensitive": {}
+      }
+    }
+  ]
+}

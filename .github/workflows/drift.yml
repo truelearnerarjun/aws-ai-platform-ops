@@ -1,0 +1,115 @@
+name: Drift doctor
+
+# Every 6 hours: detect changes made outside Terraform (terraform plan -refresh-only
+# -detailed-exitcode), let Claude explain them and attribute them via CloudTrail,
+# and keep exactly one GitHub issue open per drifting layer.
+on:
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+  issues: write
+
+concurrency:
+  group: drift
+  cancel-in-progress: false
+
+env:
+  TF_VERSION: 1.14.3
+
+jobs:
+  drift:
+    if: vars.AWS_ROLE_ARN != ''
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        layer: [platform, demo]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: us-east-1
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: ${{ env.TF_VERSION }}
+          terraform_wrapper: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Is this layer supposed to exist?
+        id: gate
+        run: |
+          if [[ "${{ matrix.layer }}" == "platform" ]]; then echo "run=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          state=$(aws ssm get-parameter --name /aiops/demo/state --query Parameter.Value --output text 2>/dev/null || echo '{}')
+          up=$(echo "$state" | python -c 'import json,sys;print(str(json.load(sys.stdin).get("up",False)).lower())')
+          tag=$(echo "$state" | python -c 'import json,sys;print(json.load(sys.stdin).get("image_tag") or "")')
+          echo "run=$up" >> "$GITHUB_OUTPUT"
+          echo "image_tag=$tag" >> "$GITHUB_OUTPUT"
+          [[ "$up" == "true" ]] || echo "Demo layer is intentionally down: nothing to check."
+
+      - name: terraform plan -refresh-only -detailed-exitcode
+        id: plan
+        if: steps.gate.outputs.run == 'true'
+        working-directory: infra/${{ matrix.layer }}
+        env:
+          TF_VAR_alert_email: ${{ secrets.ALERT_EMAIL }}
+        run: |
+          terraform init -input=false -no-color -backend-config="bucket=${{ vars.STATE_BUCKET }}"
+          vars=()
+          if [[ "${{ matrix.layer }}" == "demo" ]]; then
+            vars=(-var "state_bucket=${{ vars.STATE_BUCKET }}" -var "image_tag=${{ steps.gate.outputs.image_tag }}")
+          fi
+          set +e
+          terraform plan -refresh-only -input=false -no-color -lock=false -detailed-exitcode -out=drift.tfplan "${vars[@]}"
+          rc=$?
+          set -e
+          echo "exitcode=$rc" >> "$GITHUB_OUTPUT"
+          case $rc in
+            0) echo "No drift." ;;
+            2) echo "DRIFT DETECTED"; terraform show -json drift.tfplan > drift.json ;;
+            *) echo "terraform plan failed"; exit $rc ;;
+          esac
+
+      - name: Claude drift diagnosis
+        if: steps.plan.outputs.exitcode == '2'
+        env:
+          MODEL_DEEP: us.anthropic.claude-sonnet-5-5
+          EVENTS_TABLE: aiops-events
+          SNS_TOPIC_ARN: arn:aws:sns:us-east-1:${{ vars.AWS_ACCOUNT_ID }}:aiops-alerts
+        run: |
+          PYTHONPATH=src python -m aiops.cli drift-doctor \
+            --plan infra/${{ matrix.layer }}/drift.json --layer ${{ matrix.layer }} \
+            --out-md drift.md --record
+
+      - name: Open or update the drift issue
+        if: steps.plan.outputs.exitcode == '2'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          title="Drift detected: ${{ matrix.layer }} layer"
+          gh label create drift --color B60205 --description "Infrastructure changed outside Terraform" 2>/dev/null || true
+          num=$(gh issue list --label drift --state open --search "in:title \"$title\"" --json number --jq '.[0].number')
+          if [[ -n "$num" ]]; then
+            gh issue comment "$num" --body-file drift.md
+          else
+            gh issue create --title "$title" --label drift --body-file drift.md
+          fi
+
+      - name: Close the drift issue when clean
+        if: steps.plan.outputs.exitcode == '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          title="Drift detected: ${{ matrix.layer }} layer"
+          for num in $(gh issue list --label drift --state open --search "in:title \"$title\"" --json number --jq '.[].number'); do
+            gh issue close "$num" --comment "Drift resolved: \`terraform plan -refresh-only\` is clean as of $(date -u +%FT%TZ)."
+          done

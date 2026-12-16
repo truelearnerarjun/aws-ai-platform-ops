@@ -1,0 +1,49 @@
+version: 0.2
+
+# Stage 5 (after human approval): apply exactly the reviewed plan, ship the image,
+# and roll the demo environment if it is running.
+env:
+  shell: bash
+
+phases:
+  install:
+    commands:
+      - bash ci/install-tools.sh
+  pre_build:
+    commands:
+      - export IMAGE_TAG="$(echo "${CODEBUILD_RESOLVED_SOURCE_VERSION:-manual}" | cut -c1-7)"
+      - echo "Image tag ${IMAGE_TAG}"
+      # The reviewed plan (and the Lambda zip it references) come from the Plan stage artifact.
+      - cp "$CODEBUILD_SRC_DIR_plan/infra/platform/tfplan" infra/platform/
+      - cp "$CODEBUILD_SRC_DIR_plan/infra/platform/.terraform.lock.hcl" infra/platform/
+      - if [[ -d "$CODEBUILD_SRC_DIR_plan/infra/platform/.build" ]]; then cp -r "$CODEBUILD_SRC_DIR_plan/infra/platform/.build" infra/platform/; fi
+  build:
+    commands:
+      - cd infra/platform
+      - terraform init -input=false -no-color -backend-config="bucket=${STATE_BUCKET}"
+      - terraform apply -input=false -no-color -lock-timeout=120s tfplan
+      - cd "$CODEBUILD_SRC_DIR"
+      - echo "== build + push arm64 image"
+      - aws ecr get-login-password | docker login --username AWS --password-stdin "${ECR_REPO_URL%%/*}"
+      - |
+        if aws ecr describe-images --repository-name "${PROJECT}-app" --image-ids imageTag="$IMAGE_TAG" >/dev/null 2>&1; then
+          echo "Image ${IMAGE_TAG} already in ECR (immutable tags), skipping build"
+        else
+          docker build --pull -t "${ECR_REPO_URL}:${IMAGE_TAG}" app
+          docker push "${ECR_REPO_URL}:${IMAGE_TAG}"
+        fi
+      - aws cloudfront create-invalidation --distribution-id "$DASHBOARD_DIST_ID" --paths "/*" >/dev/null
+      - |
+        UP=$(aws ssm get-parameter --name "$DEMO_STATE_PARAM" --query Parameter.Value --output text | python3 -c 'import json,sys;print(str(json.load(sys.stdin).get("up", False)).lower())')
+        if [[ "$UP" == "true" ]]; then
+          echo "Demo is up: rolling it to ${IMAGE_TAG}"
+          aws codebuild start-build --project-name "$DEMO_PROJECT" \
+            --environment-variables-override name=ACTION,value=deploy,type=PLAINTEXT name=IMAGE_TAG,value="$IMAGE_TAG",type=PLAINTEXT >/dev/null
+        fi
+  post_build:
+    commands:
+      - |
+        if [[ "$CODEBUILD_BUILD_SUCCEEDING" == "1" ]]; then SEV=info; RESULT=succeeded; else SEV=high; RESULT=FAILED; fi
+        printf '### Deploy %s\n\n- Commit: `%s`\n- Image: `%s`\n- Build: `%s`\n' "$RESULT" "${CODEBUILD_RESOLVED_SOURCE_VERSION:-?}" "${IMAGE_TAG:-?}" "$CODEBUILD_BUILD_ID" > deploy.md
+        PYTHONPATH=src python3 -m aiops.cli record-event --type deploy --severity "$SEV" \
+          --title "Platform deploy ${RESULT} (${IMAGE_TAG:-?})" --summary-file deploy.md --source codepipeline || true

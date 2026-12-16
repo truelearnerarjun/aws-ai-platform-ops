@@ -1,0 +1,5 @@
+# Runtime code depends only on the stdlib and boto3 (preinstalled in the Lambda Python runtime).
+boto3>=1.35
+# Test and lint tooling. AWS is mocked with unittest.mock; tests never touch the network.
+pytest>=8.3
+ruff>=0.8

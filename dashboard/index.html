@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AI Ops Console | aws-ai-platform-ops</title>
+  <meta name="description" content="Live operations console for a Terraform-built AWS platform where Claude on Bedrock reviews plans, diagnoses drift and responds to incidents.">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0c1a2c">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <!-- Icon sprite -->
+  <svg width="0" height="0" class="sprite" aria-hidden="true" focusable="false">
+    <symbol id="i-ext" viewBox="0 0 16 16"><path d="M9 2h5v5M14 2 7.5 8.5M12 9.5V13a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-key" viewBox="0 0 16 16"><circle cx="5" cy="8" r="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 8h6.5M12 8v2.5M14.5 8v2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 16 16"><rect x="3" y="7" width="10" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+    <symbol id="i-chev" viewBox="0 0 16 16"><path d="m6 4 4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-send" viewBox="0 0 16 16"><path d="M2.5 8h9M8 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-tool" viewBox="0 0 16 16"><path d="M10.5 2.5a3 3 0 0 0-3.6 3.9L2.5 10.8l2.7 2.7 4.4-4.4a3 3 0 0 0 3.9-3.6l-1.9 1.9-1.8-.4-.4-1.8z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></symbol>
+    <symbol id="t-plan_review" viewBox="0 0 16 16"><path d="M4 2h6l3 3v9H4z M10 2v3h3 M6 8.5l1.5 1.5L11 6.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/></symbol>
+    <symbol id="t-drift" viewBox="0 0 16 16"><path d="M2 6c2-2 4 2 6 0s4 2 6 0M2 10.5c2-2 4 2 6 0s4 2 6 0" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+    <symbol id="t-incident" viewBox="0 0 16 16"><path d="M8 2 14.5 13.5h-13z M8 6.5v3.5 M8 11.8v.2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/></symbol>
+    <symbol id="t-remediation" viewBox="0 0 16 16"><path d="M13 8a5 5 0 1 1-1.5-3.6M13 2.5V5h-2.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="t-deploy" viewBox="0 0 16 16"><path d="M8 13V3M4 7l4-4 4 4M3 14h10" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="t-demo" viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="8" rx="1" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M5.5 14h5M8 11v3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></symbol>
+    <symbol id="t-chat" viewBox="0 0 16 16"><path d="M2.5 3.5h11v7h-6l-3 2.5v-2.5h-2z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></symbol>
+  </svg>
+
+  <header class="top" role="banner">
+    <div class="brand">
+      <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#163050"/><path d="M4 18h6l2.5-7 4 13 3-9 2 3H28" fill="none" stroke="#f5b342" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <div>
+        <p class="brand-name">AI Ops Console</p>
+        <p class="brand-sub">aws-ai-platform-ops in us-east-1</p>
+      </div>
+    </div>
+
+    <ul class="status" id="status" aria-label="Platform status">
+      <li class="stat stat-demo" id="stat-demo" data-state="unknown">
+        <span class="stat-label">Demo</span>
+        <span class="stat-value"><span class="lamp" aria-hidden="true"></span><span id="demo-word">Checking</span></span>
+        <span class="stat-extra" id="demo-countdown"></span>
+        <a class="stat-link" id="demo-link" href="#" target="_blank" rel="noopener noreferrer" hidden>Open app<svg class="ic" aria-hidden="true"><use href="#i-ext"/></svg></a>
+      </li>
+      <li class="stat" id="stat-pipeline" data-state="unknown">
+        <span class="stat-label">Pipeline</span>
+        <span class="stat-value" id="pipeline-value">Checking</span>
+        <span class="stat-extra" id="pipeline-extra"></span>
+      </li>
+      <li class="stat" id="stat-budget">
+        <span class="stat-label">Spend this month</span>
+        <span class="stat-value" id="budget-value">Checking</span>
+        <span class="meter" aria-hidden="true"><span id="budget-bar"></span><span class="meter-fc" id="budget-fc"></span></span>
+      </li>
+      <li class="stat" id="stat-models">
+        <span class="stat-label">Claude models</span>
+        <span class="stat-value" id="models-value">Checking</span>
+      </li>
+      <li class="stat" id="stat-auto" data-state="unknown">
+        <span class="stat-label">Auto-remediation</span>
+        <span class="stat-value" id="auto-value">Checking</span>
+      </li>
+    </ul>
+
+    <button class="btn-key" id="key-button" type="button" aria-haspopup="dialog">
+      <svg class="ic" aria-hidden="true"><use href="#i-key"/></svg>
+      <span id="key-button-text">Add operator key</span>
+    </button>
+  </header>
+
+  <div class="banner" id="api-banner" role="alert" hidden>
+    <p><strong>The Ops API is not responding.</strong> <span id="api-banner-text">Showing the last data received. Retrying every 30 seconds.</span></p>
+    <button type="button" class="btn btn-ghost btn-sm" id="api-retry">Retry now</button>
+  </div>
+
+  <main id="main" class="grid">
+    <section class="intro" aria-labelledby="intro-title">
+      <h1 id="intro-title">An AWS platform that explains and repairs itself</h1>
+      <p class="lede">Terraform builds every layer. Claude on Bedrock reviews each plan before it applies, explains drift, and runs the incident response when an alarm fires. Everything on this page reads from the live Ops API.</p>
+      <p class="mock-note" id="mock-note" hidden>Preview mode: data comes from <code>mock.js</code>, not AWS. Any operator key works.</p>
+    </section>
+
+    <section class="map" id="map" aria-labelledby="map-title">
+      <div class="sec-head">
+        <h2 id="map-title">System map</h2>
+        <p class="sec-note" id="map-note">Lit nodes are running now. During a chaos run the active path is traced.<span class="map-hint"> Swipe sideways to see the whole map.</span></p>
+      </div>
+      <div class="map-scroll" tabindex="0" aria-label="Architecture diagram, scrolls horizontally on small screens">
+        <div id="arch"></div>
+      </div>
+      <ul class="map-legend" aria-label="Legend">
+        <li><span class="lg lg-live"></span>Running</li>
+        <li><span class="lg lg-idle"></span>Parked, created on demand</li>
+        <li><span class="lg lg-hot"></span>Active in the current run</li>
+      </ul>
+    </section>
+
+    <section class="lab" id="lab" aria-labelledby="lab-title">
+      <div class="lab-hazard" aria-hidden="true"></div>
+      <div class="sec-head">
+        <h2 id="lab-title">Chaos Lab</h2>
+        <p class="sec-note">Break the demo service on purpose and watch the AI responder handle it.</p>
+      </div>
+
+      <fieldset class="modes" id="chaos-modes">
+        <legend class="vh">Failure to inject</legend>
+        <label class="mode"><input type="radio" name="mode" value="errors" checked><span class="mode-name">Errors</span><span class="mode-desc">About 70% of requests return 500</span></label>
+        <label class="mode"><input type="radio" name="mode" value="latency"><span class="mode-name">Latency</span><span class="mode-desc">Adds 2 to 4 seconds per request</span></label>
+        <label class="mode"><input type="radio" name="mode" value="cpu"><span class="mode-name">CPU burn</span><span class="mode-desc">Pins CPU on every task</span></label>
+        <label class="mode"><input type="radio" name="mode" value="crash"><span class="mode-name">Crash</span><span class="mode-desc">Fails health checks, then exits</span></label>
+      </fieldset>
+
+      <div class="lab-row">
+        <div class="seg" role="radiogroup" aria-label="Duration" id="chaos-duration">
+          <button type="button" role="radio" aria-checked="false" data-value="60">1 min</button>
+          <button type="button" role="radio" aria-checked="true" data-value="120">2 min</button>
+          <button type="button" role="radio" aria-checked="false" data-value="300">5 min</button>
+        </div>
+        <button type="button" class="btn btn-hazard" id="chaos-go" aria-disabled="true" data-tip="Add an operator key to inject chaos">Inject failure</button>
+      </div>
+      <p class="lab-why" id="chaos-why" hidden></p>
+
+      <div class="run" id="run" hidden>
+        <div class="run-head">
+          <h3 id="run-title">Response in progress</h3>
+          <button type="button" class="btn-text" id="run-reset">Clear</button>
+        </div>
+        <ol class="steps" id="steps" aria-describedby="run-live">
+          <li data-step="inject"><span class="step-n">1</span><div><p class="step-t">Chaos injected</p><p class="step-d"></p></div></li>
+          <li data-step="alarm"><span class="step-n">2</span><div><p class="step-t">Alarm fired</p><p class="step-d"></p></div></li>
+          <li data-step="analyze"><span class="step-n">3</span><div><p class="step-t">AI analyzing</p><p class="step-d"></p></div></li>
+          <li data-step="remediate"><span class="step-n">4</span><div><p class="step-t">Remediation</p><p class="step-d"></p></div></li>
+          <li data-step="resolved"><span class="step-n">5</span><div><p class="step-t">Resolved</p><p class="step-d"></p></div></li>
+        </ol>
+        <p class="vh" id="run-live" aria-live="polite"></p>
+      </div>
+
+      <div class="demo" id="demo" aria-labelledby="demo-title">
+        <h3 id="demo-title">Demo environment</h3>
+        <p class="demo-state" id="demo-state">Checking the demo environment.</p>
+        <div class="lab-row">
+          <div class="seg" role="radiogroup" aria-label="Hours to keep it running" id="demo-hours">
+            <button type="button" role="radio" aria-checked="false" data-value="1">1 h</button>
+            <button type="button" role="radio" aria-checked="true" data-value="2">2 h</button>
+            <button type="button" role="radio" aria-checked="false" data-value="3">3 h</button>
+            <button type="button" role="radio" aria-checked="false" data-value="4">4 h</button>
+          </div>
+          <button type="button" class="btn btn-primary" id="demo-up" aria-disabled="true" data-tip="Add an operator key to launch the demo">Launch demo</button>
+          <button type="button" class="btn btn-ghost" id="demo-down" aria-disabled="true" data-tip="Add an operator key to tear down the demo">Tear down</button>
+        </div>
+        <p class="demo-msg" id="demo-msg" role="status" aria-live="polite"></p>
+      </div>
+    </section>
+
+    <section class="feed" id="feed" aria-labelledby="feed-title">
+      <div class="sec-head">
+        <h2 id="feed-title">Event timeline</h2>
+        <p class="sec-note" id="feed-note">Plan reviews, drift reports, incidents and deploys, newest first. Refreshes every 10 seconds.</p>
+      </div>
+      <div class="chips" id="chips" role="toolbar" aria-label="Filter events by type"></div>
+      <div class="feed-body">
+        <ol class="events" id="events" aria-label="Events"></ol>
+        <div class="empty" id="events-empty" hidden></div>
+      </div>
+    </section>
+
+    <section class="chat" id="chat" aria-labelledby="chat-title">
+      <div class="chat-head">
+        <div>
+          <h2 id="chat-title">Ask the AI SRE</h2>
+          <p class="sec-note">Claude answers with read-only tools over metrics, logs, events, the pipeline and the budget.</p>
+        </div>
+        <p class="quota" id="chat-quota"></p>
+      </div>
+      <div class="chat-log" id="chat-log" role="log" aria-live="polite" aria-relevant="additions" tabindex="0" aria-label="Conversation">
+        <div class="chat-intro" id="chat-intro">
+          <p id="chat-intro-text">Ask about health, the last incident, recent changes or spend.</p>
+          <div class="suggest" id="suggest">
+            <button type="button" class="sugg" aria-disabled="true">Why did the last incident happen?</button>
+            <button type="button" class="sugg" aria-disabled="true">Is the service healthy right now?</button>
+            <button type="button" class="sugg" aria-disabled="true">What changed in the last deploy?</button>
+            <button type="button" class="sugg" aria-disabled="true">How much have we spent this month?</button>
+          </div>
+        </div>
+      </div>
+      <form class="chat-form" id="chat-form" autocomplete="off">
+        <label for="chat-input" class="vh">Message</label>
+        <textarea id="chat-input" rows="2" maxlength="2000" placeholder="Add an operator key to ask questions" aria-disabled="true" readonly></textarea>
+        <button type="submit" class="btn btn-primary btn-send" id="chat-send" aria-disabled="true" data-tip="Add an operator key to chat"><span class="vh">Send</span><svg class="ic" aria-hidden="true"><use href="#i-send"/></svg></button>
+      </form>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <p>Built with Terraform, ECS Fargate, Step Functions, Lambda and Claude on Amazon Bedrock. Static page served by CloudFront from S3.</p>
+    <p><a id="repo-link" href="https://github.com/truelearnerarjun/aws-ai-platform-ops" target="_blank" rel="noopener noreferrer">Source on GitHub<svg class="ic" aria-hidden="true"><use href="#i-ext"/></svg></a> <span id="api-version"></span></p>
+  </footer>
+
+  <dialog class="dlg" id="key-dialog" aria-labelledby="key-title">
+    <form method="dialog" id="key-form">
+      <h2 id="key-title">Operator key</h2>
+      <p>Chat, chaos and demo controls need the key stored in SSM at <code>/aiops/ops-api-key</code>. It stays in this browser tab only and is cleared when the tab closes.</p>
+      <label for="key-input">Key</label>
+      <input id="key-input" type="password" autocomplete="off" spellcheck="false" required>
+      <p class="dlg-msg" id="key-msg" role="status" aria-live="polite"></p>
+      <div class="dlg-actions">
+        <button type="button" class="btn-text" id="key-forget" hidden>Forget key</button>
+        <span class="spacer"></span>
+        <button type="button" class="btn btn-ghost" id="key-cancel">Cancel</button>
+        <button type="submit" class="btn btn-primary" id="key-save">Check and save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div class="tip" id="tip" role="tooltip" hidden></div>
+</body>
+</html>

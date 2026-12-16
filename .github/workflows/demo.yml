@@ -1,0 +1,39 @@
+name: Demo environment
+
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: Launch or tear down the ephemeral demo (ALB + WAF + ECS Fargate)
+        type: choice
+        options: [up, down]
+        default: up
+      hours:
+        description: Auto-teardown after (1-4 hours)
+        type: choice
+        options: ["1", "2", "3", "4"]
+        default: "2"
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  demo:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: us-east-1
+
+      - name: Start the demo CodeBuild job
+        run: |
+          id=$(aws codebuild start-build --project-name aiops-demo \
+            --environment-variables-override \
+              name=ACTION,value=${{ inputs.action }},type=PLAINTEXT \
+              name=HOURS,value=${{ inputs.hours }},type=PLAINTEXT \
+            --query build.id --output text)
+          echo "Started $id"
+          echo "### Demo ${{ inputs.action }} started" >> "$GITHUB_STEP_SUMMARY"
+          echo "CodeBuild: \`$id\` (auto-teardown after ${{ inputs.hours }}h)" >> "$GITHUB_STEP_SUMMARY"

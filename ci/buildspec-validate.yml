@@ -1,0 +1,42 @@
+version: 0.2
+
+# Stage 2: everything that can fail without touching AWS.
+env:
+  shell: bash
+  variables:
+    INSTALL_TFLINT: "true"
+
+phases:
+  install:
+    commands:
+      - bash ci/install-tools.sh
+      - python3 -m pip install --quiet --upgrade pip
+      - python3 -m pip install --quiet -r requirements-dev.txt checkov
+  build:
+    commands:
+      - mkdir -p reports
+      - echo "== terraform fmt"
+      - terraform fmt -check -recursive -diff infra
+      - echo "== terraform validate (all layers)"
+      - |
+        for layer in bootstrap platform demo; do
+          (cd "infra/$layer" && terraform init -backend=false -input=false -no-color >/dev/null && terraform validate -no-color)
+        done
+      - echo "== tflint"
+      - tflint --init --config "$PWD/.tflint.hcl"
+      - tflint --recursive --chdir infra --config "$PWD/.tflint.hcl"
+      - echo "== Checkov (hard gate; skips are documented in .checkov.yaml)"
+      - checkov -d infra --config-file .checkov.yaml -o cli -o junitxml --output-file-path console,reports
+      - echo "== unit tests"
+      - PYTHONPATH=src python3 -m pytest -q tests --junitxml=reports/pytest-aiops.xml
+      - python3 -m pytest -q app/tests --junitxml=reports/pytest-app.xml
+
+reports:
+  security:
+    files:
+      - reports/results_junitxml.xml
+    file-format: JUNITXML
+  tests:
+    files:
+      - reports/pytest-*.xml
+    file-format: JUNITXML

@@ -1,0 +1,13 @@
+version: 0.2
+
+# Ephemeral demo environment lifecycle. ACTION=up|deploy|down (see ci/demo.sh).
+env:
+  shell: bash
+
+phases:
+  install:
+    commands:
+      - bash ci/install-tools.sh
+  build:
+    commands:
+      - bash ci/demo.sh

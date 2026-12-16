@@ -1,0 +1,39 @@
+[
+  {
+    "check_type": "terraform_plan",
+    "results": {
+      "passed_checks": [],
+      "failed_checks": [
+        {
+          "check_id": "CKV_AWS_355",
+          "check_name": "Ensure no IAM policies documents allow \"*\" as a statement's resource for restrictable actions",
+          "resource": "aws_iam_policy.ci_admin",
+          "file_path": "/tfplan.json",
+          "severity": null
+        },
+        {
+          "check_id": "CKV_AWS_24",
+          "check_name": "Ensure no security groups allow ingress from 0.0.0.0:0 to port 22",
+          "resource": "aws_security_group.bastion",
+          "file_path": "/tfplan.json",
+          "severity": "HIGH"
+        },
+        {
+          "check_id": "CKV_AWS_355",
+          "check_name": "Ensure no IAM policies documents allow \"*\" as a statement's resource for restrictable actions",
+          "resource": "aws_iam_policy.other",
+          "file_path": "/tfplan.json",
+          "severity": null
+        }
+      ],
+      "skipped_checks": [],
+      "parsing_errors": []
+    },
+    "summary": {"passed": 41, "failed": 3, "skipped": 0, "parsing_errors": 0}
+  },
+  {
+    "check_type": "secrets",
+    "results": {"passed_checks": [], "failed_checks": [], "skipped_checks": []},
+    "summary": {"passed": 0, "failed": 0, "skipped": 0}
+  }
+]

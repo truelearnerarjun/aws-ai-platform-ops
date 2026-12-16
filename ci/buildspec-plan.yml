@@ -1,0 +1,55 @@
+version: 0.2
+
+# Stage 3: plan the platform layer and have Claude review it.
+# The review's risk level is exported to the approval stage; a CRITICAL verdict stops the pipeline.
+env:
+  shell: bash
+  exported-variables:
+    - RISK_LEVEL
+    - RISK_SCORE
+    - VERDICT
+    - CHANGE_SUMMARY
+
+phases:
+  install:
+    commands:
+      - bash ci/install-tools.sh
+      - python3 -m pip install --quiet checkov
+  build:
+    commands:
+      - cd infra/platform
+      - terraform init -input=false -no-color -backend-config="bucket=${STATE_BUCKET}"
+      - |
+        set +e
+        terraform plan -input=false -no-color -lock-timeout=120s -detailed-exitcode -out=tfplan
+        rc=$?
+        set -e
+        # 0 = no changes, 2 = changes, anything else = a real error (never fall through to apply)
+        if [[ $rc -ne 0 && $rc -ne 2 ]]; then echo "terraform plan failed ($rc)"; exit "$rc"; fi
+      - terraform show -json tfplan > plan.json
+      - cd "$CODEBUILD_SRC_DIR"
+      - checkov -f infra/platform/plan.json --framework terraform_plan --config-file .checkov.yaml -o json --soft-fail > checkov-plan.json || true
+      - |
+        PYTHONPATH=src python3 -m aiops.cli plan-review \
+          --plan infra/platform/plan.json --checkov checkov-plan.json --layer platform \
+          --out-md review.md --out-json review.json --fail-on critical
+      - |
+        export RISK_LEVEL=$(python3 -c 'import json;print(json.load(open("review.json"))["risk_level"])')
+        export RISK_SCORE=$(python3 -c 'import json;print(json.load(open("review.json"))["risk_score"])')
+        export VERDICT=$(python3 -c 'import json;print(json.load(open("review.json"))["verdict"])')
+        export CHANGE_SUMMARY=$(python3 -c 'import json;c=json.load(open("review.json"))["counts"];print(f"+{c["create"]} ~{c["update"]} -{c["delete"]} ±{c["replace"]}")')
+        echo "AI review: ${RISK_LEVEL} ${RISK_SCORE}/100 ${VERDICT} (${CHANGE_SUMMARY})"
+      - |
+        PYTHONPATH=src python3 -m aiops.cli record-event --type plan_review \
+          --severity "$( [[ $RISK_LEVEL == low ]] && echo info || echo $RISK_LEVEL )" \
+          --title "Pipeline plan review: ${RISK_LEVEL} risk (${CHANGE_SUMMARY})" \
+          --summary-file review.md --source codepipeline || echo "event store unavailable, continuing"
+
+artifacts:
+  files:
+    - infra/platform/tfplan
+    - infra/platform/plan.json
+    - infra/platform/.terraform.lock.hcl
+    - infra/platform/.build/**/*
+    - review.md
+    - review.json

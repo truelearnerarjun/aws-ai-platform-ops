@@ -1,0 +1,37 @@
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+tfplan
+plan.json
+drift.json
+crash.log
+terraform.tfvars
+*.auto.tfvars
+backend.hcl
+backend_override.tf
+.build/
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+*.egg-info/
+
+# CI outputs
+review.md
+review.json
+drift.md
+checkov-plan.json
+reports/
+out.md
+out.json
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+.ruff_cache/
