@@ -1,0 +1,135 @@
+{
+  "format_version": "1.2",
+  "terraform_version": "1.14.2",
+  "resource_changes": [
+    {
+      "address": "aws_vpc.main",
+      "mode": "managed",
+      "type": "aws_vpc",
+      "name": "main",
+      "change": {
+        "actions": ["no-op"],
+        "before": {"cidr_block": "10.40.0.0/16", "id": "vpc-0a1b2c3d"},
+        "after": {"cidr_block": "10.40.0.0/16", "id": "vpc-0a1b2c3d"},
+        "after_unknown": {},
+        "before_sensitive": {},
+        "after_sensitive": {}
+      }
+    },
+    {
+      "address": "data.aws_iam_policy_document.assume",
+      "mode": "data",
+      "type": "aws_iam_policy_document",
+      "name": "assume",
+      "change": {"actions": ["read"], "before": null, "after": {}, "after_unknown": {"json": true}}
+    },
+    {
+      "address": "aws_lb.demo",
+      "mode": "managed",
+      "type": "aws_lb",
+      "name": "demo",
+      "change": {
+        "actions": ["create"],
+        "before": null,
+        "after": {"name": "aiops-demo-alb", "internal": false, "load_balancer_type": "application",
+                  "tags": {"Layer": "demo"}},
+        "after_unknown": {"arn": true, "dns_name": true, "id": true},
+        "before_sensitive": false,
+        "after_sensitive": {"tags": {}}
+      }
+    },
+    {
+      "address": "aws_ecs_service.app",
+      "mode": "managed",
+      "type": "aws_ecs_service",
+      "name": "app",
+      "change": {
+        "actions": ["create"],
+        "before": null,
+        "after": {"name": "aiops-app", "cluster": "aiops", "desired_count": 2, "launch_type": "FARGATE"},
+        "after_unknown": {"id": true, "task_definition": true},
+        "before_sensitive": false,
+        "after_sensitive": {}
+      }
+    },
+    {
+      "address": "aws_ssm_parameter.chaos_key",
+      "mode": "managed",
+      "type": "aws_ssm_parameter",
+      "name": "chaos_key",
+      "change": {
+        "actions": ["create"],
+        "before": null,
+        "after": {"name": "/aiops/chaos-key", "type": "SecureString", "value": "super-secret-value"},
+        "after_unknown": {"arn": true, "id": true},
+        "before_sensitive": false,
+        "after_sensitive": {"value": true}
+      }
+    },
+    {
+      "address": "aws_iam_policy.ci_admin",
+      "mode": "managed",
+      "type": "aws_iam_policy",
+      "name": "ci_admin",
+      "change": {
+        "actions": ["create"],
+        "before": null,
+        "after": {
+          "name": "aiops-ci-admin",
+          "policy": "{\"Version\":\"2012-10-17\",\"Statement\":[{\"Effect\":\"Allow\",\"Action\":\"*\",\"Resource\":\"*\"}]}"
+        },
+        "after_unknown": {"arn": true, "id": true},
+        "before_sensitive": false,
+        "after_sensitive": {}
+      }
+    },
+    {
+      "address": "aws_lb_target_group.app",
+      "mode": "managed",
+      "type": "aws_lb_target_group",
+      "name": "app",
+      "change": {
+        "actions": ["update"],
+        "before": {"name": "aiops-app", "port": 8080, "health_check": [{"path": "/", "interval": 30}]},
+        "after": {"name": "aiops-app", "port": 8080, "health_check": [{"path": "/health", "interval": 15}]},
+        "after_unknown": {},
+        "before_sensitive": {},
+        "after_sensitive": {}
+      }
+    },
+    {
+      "address": "aws_s3_bucket.artifacts",
+      "mode": "managed",
+      "type": "aws_s3_bucket",
+      "name": "artifacts",
+      "change": {
+        "actions": ["delete"],
+        "before": {"bucket": "aiops-artifacts-123456789012", "id": "aiops-artifacts-123456789012", "force_destroy": false},
+        "after": null,
+        "after_unknown": {},
+        "before_sensitive": {},
+        "after_sensitive": false
+      }
+    },
+    {
+      "address": "aws_security_group.bastion",
+      "mode": "managed",
+      "type": "aws_security_group",
+      "name": "bastion",
+      "change": {
+        "actions": ["delete", "create"],
+        "before": {"name": "aiops-bastion", "ingress": []},
+        "after": {
+          "name": "aiops-bastion-v2",
+          "ingress": [
+            {"from_port": 22, "to_port": 22, "protocol": "tcp", "cidr_blocks": ["0.0.0.0/0"], "description": "ssh | debug"},
+            {"from_port": 443, "to_port": 443, "protocol": "tcp", "cidr_blocks": ["0.0.0.0/0"]}
+          ]
+        },
+        "after_unknown": {"id": true},
+        "before_sensitive": {},
+        "after_sensitive": {}
+      }
+    }
+  ]
+}

@@ -35,3 +35,6 @@ Thumbs.db
 .vscode/
 .idea/
 .ruff_cache/
+
+# Test fixtures are synthetic, safe to commit
+!tests/fixtures/*.json
