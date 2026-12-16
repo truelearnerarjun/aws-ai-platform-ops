@@ -32,8 +32,8 @@ Write-Host "Account $account, state bucket $bucket" -ForegroundColor Cyan
 Write-Host "== Bedrock smoke test" -ForegroundColor Cyan
 $msg = '[{"role":"user","content":[{"text":"Reply with OK"}]}]'
 $msg | Out-File -Encoding ascii "$env:TEMP\aiops-msg.json"
-aws bedrock-runtime converse --model-id us.anthropic.claude-haiku-5-5 --messages "file://$env:TEMP\aiops-msg.json" --inference-config maxTokens=5 --query "output.message.content[0].text" --output text
-if ($LASTEXITCODE -ne 0) { Write-Warning "Claude is not callable yet. The platform still deploys; AI features fall back to rule-based mode until Bedrock access works." }
+aws bedrock-runtime converse --model-id us.anthropic.claude-haiku-4-5-20251001-v1:0 --messages "file://$env:TEMP\aiops-msg.json" --inference-config maxTokens=5 --query "output.message.content[0].text" --output text
+if ($LASTEXITCODE -ne 0) { Write-Warning "Claude is not callable yet. If the error mentions use case details, submit the Anthropic use-case form in the Bedrock console (Model catalog). The platform still deploys; AI features use rule-based fallback until access works." }
 
 # --- 1. bootstrap (local state first, then migrate into the bucket it creates)
 Write-Host "== bootstrap" -ForegroundColor Cyan

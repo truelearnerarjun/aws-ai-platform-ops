@@ -13,8 +13,8 @@ fix it here first.
 | Region | `us-east-1` |
 | Terraform | `1.14.x` (pinned `~> 1.14.0`), AWS provider `~> 6.0` |
 | Python (Lambda + CI) | 3.13, **stdlib + boto3 only** (boto3 is in the Lambda runtime) |
-| Fast model (chat, log triage) | `us.anthropic.claude-haiku-5-5` (env `MODEL_FAST`) |
-| Deep model (plan review, RCA, drift) | `us.anthropic.claude-sonnet-5-5` (env `MODEL_DEEP`) |
+| Fast model (chat, log triage) | `us.anthropic.claude-haiku-4-5-20251001-v1:0` (env `MODEL_FAST`) |
+| Deep model (plan review, RCA, drift) | `us.anthropic.claude-haiku-4-5-20251001-v1:0` (env `MODEL_DEEP`) |
 | Bedrock API | `bedrock-runtime` **Converse** API only |
 | Common tags | `Project=aiops`, `ManagedBy=terraform`, `Layer=<bootstrap/platform/demo>`, `Repo=aws-ai-platform-ops` |
 

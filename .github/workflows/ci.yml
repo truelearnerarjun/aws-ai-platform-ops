@@ -106,7 +106,7 @@ jobs:
 
       - name: Claude plan review
         env:
-          MODEL_DEEP: us.anthropic.claude-sonnet-5-5
+          MODEL_DEEP: us.anthropic.claude-haiku-4-5-20251001-v1:0
           EVENTS_TABLE: aiops-events
         run: |
           PYTHONPATH=src python -m aiops.cli plan-review \

@@ -82,7 +82,7 @@ jobs:
       - name: Claude drift diagnosis
         if: steps.plan.outputs.exitcode == '2'
         env:
-          MODEL_DEEP: us.anthropic.claude-sonnet-5-5
+          MODEL_DEEP: us.anthropic.claude-haiku-4-5-20251001-v1:0
           EVENTS_TABLE: aiops-events
           SNS_TOPIC_ARN: arn:aws:sns:us-east-1:${{ vars.AWS_ACCOUNT_ID }}:aiops-alerts
         run: |

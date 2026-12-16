@@ -236,7 +236,7 @@ function renderStatus() {
   // Models
   const m = s && s.models;
   if (m) {
-    setText($('#models-value'), `${prettyModel(m.fast)} and ${prettyModel(m.deep)}`);
+    setText($('#models-value'), m.fast === m.deep ? prettyModel(m.fast) : `${prettyModel(m.fast)} and ${prettyModel(m.deep)}`);
     $('#stat-models').title = `Fast: ${m.fast}\nDeep: ${m.deep}`;
   } else {
     setText($('#models-value'), waiting);

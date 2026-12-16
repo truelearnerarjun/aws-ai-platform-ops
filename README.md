@@ -19,10 +19,10 @@ alarm fires: it collects the evidence, finds the root cause and applies a guarde
 
 | | Capability | How |
 |---|---|---|
-| 🧠 | **AI plan review on every change** | Every PR and pipeline run: `terraform plan` → Checkov on the plan → Claude Sonnet scores risk 0–100, lists findings with fixes and estimates cost impact. Posted as a sticky PR comment; a **critical** verdict stops the pipeline before the human approval gate. Hard-coded rules (deleting a stateful resource, `"*"` IAM actions, internet-open admin ports) set a floor the AI can raise but never lower. |
+| 🧠 | **AI plan review on every change** | Every PR and pipeline run: `terraform plan` → Checkov on the plan → Claude scores risk 0–100, lists findings with fixes and estimates cost impact. Posted as a sticky PR comment; a **critical** verdict stops the pipeline before the human approval gate. Hard-coded rules (deleting a stateful resource, `"*"` IAM actions, internet-open admin ports) set a floor the AI can raise but never lower. |
 | 🩺 | **Drift doctor** | Every 6 h: `terraform plan -refresh-only -detailed-exitcode` per layer. On drift, Claude explains what changed, CloudTrail shows **who** changed it, and it recommends *revert* (re-apply) or *adopt* (update code) with an HCL snippet. One GitHub issue per drifting layer, closed automatically once the layer is clean. It knows when the demo layer is down on purpose. |
 | 🚨 | **Autonomous incident responder** | CloudWatch alarm → EventBridge → Step Functions → Lambda collects metrics, Logs Insights errors and recent deployments → Claude root-cause analysis (structured JSON, confidence score) → **guarded remediation** (scale out, roll back to the previous task definition, or force a new deployment) → incident report by email and on the console. |
-| 💬 | **ChatOps AI SRE** | "Why did the last incident happen?" Claude Haiku answers using read-only tools (ECS, CloudWatch metrics, Logs Insights, pipeline state, budget, event history) and shows which tools it used. |
+| 💬 | **ChatOps AI SRE** | "Why did the last incident happen?" Claude answers using read-only tools (ECS, CloudWatch metrics, Logs Insights, pipeline state, budget, event history) and shows which tools it used. |
 | 🧪 | **Chaos Lab** | Inject 5xx errors, latency, CPU burn or a crash from the console and watch the AI responder detect, diagnose and fix it in real time. |
 | 💸 | **Demo mode economics** | ALB, WAF and Fargate exist only while you demo them. One click launches the demo; EventBridge Scheduler destroys it after 1–4 h. The always-on layer idles at about $0. |
 
@@ -47,10 +47,10 @@ flowchart LR
 
   subgraph AIOps["AI ops plane (always on, ~$0 idle)"]
     CW[CloudWatch alarms] --> EB[EventBridge] --> SF[Step Functions]
-    SF --> C1[Collect] --> C2[Claude Sonnet RCA] --> C3[Guarded remediation] --> C4[Record + SNS]
+    SF --> C1[Collect] --> C2[Claude RCA] --> C3[Guarded remediation] --> C4[Record + SNS]
     C3 -->|UpdateService| T1
     CF[CloudFront] --> S3[(S3 console)]
-    CF -->|/api · OAC SigV4| API[Lambda Ops API<br/>Claude Haiku ChatOps]
+    CF -->|/api · OAC SigV4| API[Lambda Ops API<br/>Claude ChatOps]
     API --> DDB[(DynamoDB events)]
     C4 --> DDB
   end
@@ -70,6 +70,17 @@ flowchart LR
 | `infra/demo` | ALB, WAF, Fargate service (arm64, Spot mix), autoscaling, alarms, CloudWatch dashboard | hours | the `aiops-demo` CodeBuild job; destroyed by EventBridge Scheduler |
 
 Reusable modules: `network`, `ai-ops`, `dashboard`, `cicd`.
+
+### Models
+
+Both the fast path (chat) and the deep path (plan review, drift, incident RCA) run on **Claude Haiku 4.5** through
+Bedrock inference profiles by default. They are two separate Terraform variables, so moving the deep path to a Sonnet
+model is a one-line change, with no code change:
+
+```hcl
+model_fast = "us.anthropic.claude-haiku-4-5-20251001-v1:0"
+model_deep = "us.anthropic.claude-haiku-4-5-20251001-v1:0"
+```
 
 ## Security design
 
@@ -96,7 +107,7 @@ Reusable modules: `network`, `ai-ops`, `dashboard`, `cicd`.
 |---|---|
 | Platform idle (Lambda, DynamoDB on-demand, S3, CloudFront, Step Functions, ECS cluster with no tasks) | **~$0–1 / month** (mostly free tier) |
 | Demo running (ALB + WAF + 2 Fargate arm64 tasks with Spot mix + 4 public IPv4) | **~$0.05–0.08 / hour** |
-| AI calls | fractions of a cent (Haiku) to a few cents (Sonnet) each |
+| AI calls (Haiku 4.5) | fractions of a cent to about a cent each |
 
 Choices that keep it near $0: no NAT gateway (tasks get public IPs, but the security group accepts traffic only from the ALB),
 no interface VPC endpoints, no CMKs, no CloudTrail trail (the drift doctor uses the free 90-day `LookupEvents` history),
@@ -104,7 +115,7 @@ Graviton everywhere, Fargate Spot, and automatic teardown of the demo layer.
 
 ## Deploy
 
-Prerequisites: an AWS account with Bedrock Anthropic model access, Terraform 1.14, the AWS CLI, and a fork of this repo.
+Prerequisites: an AWS account with Bedrock Anthropic model access (submit the one-time Anthropic use-case form in the Bedrock console), Terraform 1.14, the AWS CLI, and a fork of this repo.
 
 ```powershell
 ./scripts/deploy.ps1 -AlertEmail you@example.com

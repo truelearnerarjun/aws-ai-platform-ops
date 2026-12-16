@@ -73,14 +73,11 @@ resource "aws_cloudwatch_dashboard" "ai_ops" {
         width  = 12
         height = 6
         properties = {
-          title  = "Claude invocations (Bedrock)"
-          region = var.region
-          stat   = "Sum"
-          period = 300
-          metrics = [
-            ["AWS/Bedrock", "Invocations", "ModelId", var.model_fast],
-            [".", ".", ".", var.model_deep],
-          ]
+          title   = "Claude invocations (Bedrock)"
+          region  = var.region
+          stat    = "Sum"
+          period  = 300
+          metrics = [for m in distinct([var.model_fast, var.model_deep]) : ["AWS/Bedrock", "Invocations", "ModelId", m]]
         }
       },
     ]

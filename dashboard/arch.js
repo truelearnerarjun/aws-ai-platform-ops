@@ -21,7 +21,7 @@ const NODES = [
   { id: 'cw', x: 16, y: 346, w: 150, h: 56, t: 'CloudWatch alarms', s: '5xx, latency, CPU', lane: 'always' },
   { id: 'eb', x: 200, y: 346, w: 150, h: 56, t: 'EventBridge', s: 'alarm state change', lane: 'always' },
   { id: 'sfn', x: 384, y: 346, w: 170, h: 56, t: 'Step Functions', s: 'incident responder', lane: 'always' },
-  { id: 'bedrock', x: 588, y: 346, w: 200, h: 56, t: 'Claude on Bedrock', s: 'Haiku triage, Sonnet RCA', lane: 'always', ai: true },
+  { id: 'bedrock', x: 588, y: 346, w: 200, h: 56, t: 'Claude on Bedrock', s: 'Haiku 4.5 chat and RCA', lane: 'always', ai: true },
   // Ops plane
   { id: 'cf', x: 16, y: 442, w: 150, h: 56, t: 'CloudFront + S3', s: 'this console', lane: 'always' },
   { id: 'api', x: 200, y: 442, w: 150, h: 56, t: 'Lambda Ops API', s: 'ChatOps, chaos, demo', lane: 'always' },
