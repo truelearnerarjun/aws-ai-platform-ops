@@ -145,7 +145,7 @@ def test_ai_unavailable_still_produces_contract_json(fake_aws: FakeAWS) -> None:
         "cost_impact",
         "ai",
     }
-    assert document["ai"] == {"model": "us.anthropic.claude-haiku-4-5-20251001-v1:0", "used": False}
+    assert document["ai"] == {"model": "au.anthropic.claude-haiku-4-5-20251001-v1:0", "used": False}
     assert "AI unavailable" in document["summary"]
     assert document["risk_level"] == "high"
     assert document["security"] == {"checkov_failed": 3, "top": ["CKV_AWS_355", "CKV_AWS_24"]}

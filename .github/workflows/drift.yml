@@ -34,7 +34,7 @@ jobs:
       - uses: aws-actions/configure-aws-credentials@v4
         with:
           role-to-assume: ${{ vars.AWS_ROLE_ARN }}
-          aws-region: us-east-1
+          aws-region: ap-southeast-2
 
       - uses: hashicorp/setup-terraform@v3
         with:
@@ -82,9 +82,9 @@ jobs:
       - name: Claude drift diagnosis
         if: steps.plan.outputs.exitcode == '2'
         env:
-          MODEL_DEEP: us.anthropic.claude-haiku-4-5-20251001-v1:0
+          MODEL_DEEP: au.anthropic.claude-haiku-4-5-20251001-v1:0
           EVENTS_TABLE: aiops-events
-          SNS_TOPIC_ARN: arn:aws:sns:us-east-1:${{ vars.AWS_ACCOUNT_ID }}:aiops-alerts
+          SNS_TOPIC_ARN: arn:aws:sns:ap-southeast-2:${{ vars.AWS_ACCOUNT_ID }}:aiops-alerts
         run: |
           PYTHONPATH=src python -m aiops.cli drift-doctor \
             --plan infra/${{ matrix.layer }}/drift.json --layer ${{ matrix.layer }} \

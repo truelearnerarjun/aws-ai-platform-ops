@@ -78,7 +78,7 @@ def test_status_degrades_to_nulls(fake_aws: FakeAWS) -> None:
     assert body["demo"]["service"]["deployments"][0]["rollout_state"] == "COMPLETED"
     assert body["pipeline"] is None
     assert body["budget"] is None
-    haiku = "us.anthropic.claude-haiku-4-5-20251001-v1:0"
+    haiku = "au.anthropic.claude-haiku-4-5-20251001-v1:0"
     assert body["models"] == {"fast": haiku, "deep": haiku}
     assert body["auto_remediate"] is True
 
@@ -142,7 +142,7 @@ def test_chat_runs_tool_loop(fake_aws: FakeAWS) -> None:
     assert body["remaining_today"] == 147
 
     second = runtime.converse.call_args_list[1].kwargs
-    assert second["modelId"] == "us.anthropic.claude-haiku-4-5-20251001-v1:0"
+    assert second["modelId"] == "au.anthropic.claude-haiku-4-5-20251001-v1:0"
     assert second["inferenceConfig"] == {"maxTokens": 1024}
     assert {t["toolSpec"]["name"] for t in second["toolConfig"]["tools"]} == {
         "get_service_status",

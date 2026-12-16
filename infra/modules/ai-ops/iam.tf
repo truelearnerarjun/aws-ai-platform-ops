@@ -35,7 +35,7 @@ data "aws_iam_policy_document" "lambda_common" {
     sid     = "ClaudeOnBedrock"
     actions = ["bedrock:InvokeModel", "bedrock:InvokeModelWithResponseStream"]
     resources = [
-      "arn:${local.partition}:bedrock:*:${local.account_id}:inference-profile/us.anthropic.claude-*",
+      "arn:${local.partition}:bedrock:*:${local.account_id}:inference-profile/*anthropic.claude-*",
       "arn:${local.partition}:bedrock:*::foundation-model/anthropic.claude-*",
     ]
   }

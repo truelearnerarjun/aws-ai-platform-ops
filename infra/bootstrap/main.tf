@@ -157,7 +157,7 @@ data "aws_iam_policy_document" "github_extra" {
     sid     = "ClaudeOnBedrock"
     actions = ["bedrock:InvokeModel", "bedrock:InvokeModelWithResponseStream"]
     resources = [
-      "arn:${data.aws_partition.current.partition}:bedrock:*:${local.account_id}:inference-profile/us.anthropic.claude-*",
+      "arn:${data.aws_partition.current.partition}:bedrock:*:${local.account_id}:inference-profile/*anthropic.claude-*",
       "arn:${data.aws_partition.current.partition}:bedrock:*::foundation-model/anthropic.claude-*",
     ]
   }

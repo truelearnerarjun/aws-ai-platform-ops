@@ -78,8 +78,8 @@ Bedrock inference profiles by default. They are two separate Terraform variables
 model is a one-line change, with no code change:
 
 ```hcl
-model_fast = "us.anthropic.claude-haiku-4-5-20251001-v1:0"
-model_deep = "us.anthropic.claude-haiku-4-5-20251001-v1:0"
+model_fast = "au.anthropic.claude-haiku-4-5-20251001-v1:0"
+model_deep = "au.anthropic.claude-haiku-4-5-20251001-v1:0"
 ```
 
 ## Security design
@@ -106,7 +106,7 @@ model_deep = "us.anthropic.claude-haiku-4-5-20251001-v1:0"
 | State | Approx. cost |
 |---|---|
 | Platform idle (Lambda, DynamoDB on-demand, S3, CloudFront, Step Functions, ECS cluster with no tasks) | **~$0–1 / month** (mostly free tier) |
-| Demo running (ALB + WAF + 2 Fargate arm64 tasks with Spot mix + 4 public IPv4) | **~$0.05–0.08 / hour** |
+| Demo running (ALB + WAF + 2 Fargate arm64 tasks with Spot mix + 4 public IPv4) | **~$0.06–0.10 / hour** (Sydney pricing) |
 | AI calls (Haiku 4.5) | fractions of a cent to about a cent each |
 
 Choices that keep it near $0: no NAT gateway (tasks get public IPs, but the security group accepts traffic only from the ALB),
@@ -115,10 +115,14 @@ Graviton everywhere, Fargate Spot, and automatic teardown of the demo layer.
 
 ## Deploy
 
+The platform runs in **Sydney (`ap-southeast-2`)**: the AWS Organization this account belongs to only allows
+workloads there, and Claude is reached through the `au.` cross-region inference profile. Every layer takes a `region`
+variable, so moving regions is a variable change plus the matching Bedrock profile prefix.
+
 Prerequisites: an AWS account with Bedrock Anthropic model access (submit the one-time Anthropic use-case form in the Bedrock console), Terraform 1.14, the AWS CLI, and a fork of this repo.
 
 ```powershell
-./scripts/deploy.ps1 -AlertEmail you@example.com
+./scripts/deploy.ps1 -AlertEmail you@example.com -AwsProfile <profile>   # -Region defaults to ap-southeast-2
 ```
 
 The script runs a Bedrock smoke test and applies `bootstrap`, using local state first and then migrating it into the bucket it

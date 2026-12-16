@@ -17,13 +17,13 @@ variable "alert_email" {
 variable "model_fast" {
   description = "Bedrock inference profile for chat and triage."
   type        = string
-  default     = "us.anthropic.claude-haiku-4-5-20251001-v1:0"
+  default     = "au.anthropic.claude-haiku-4-5-20251001-v1:0"
 }
 
 variable "model_deep" {
   description = "Bedrock inference profile for root-cause analysis."
   type        = string
-  default     = "us.anthropic.claude-haiku-4-5-20251001-v1:0"
+  default     = "au.anthropic.claude-haiku-4-5-20251001-v1:0"
 }
 
 variable "ecs_cluster" {

@@ -18,7 +18,7 @@ async function sha256Hex(text) {
   return Array.from(new Uint8Array(d), (b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-const ALB = 'http://aiops-demo-alb-1482093371.us-east-1.elb.amazonaws.com';
+const ALB = 'http://aiops-demo-alb-1482093371.ap-southeast-2.elb.amazonaws.com';
 
 function seedEvents(now) {
   const ev = (minsAgo, type, severity, title, source, summary, details = {}) => ({
@@ -84,7 +84,7 @@ Health checks stay green because \`/health\` does not import the metadata module
       {
         incident_id: 'inc-7d21c0',
         alarm: { name: 'aiops-demo-5xx-rate', state: 'ALARM', metric: 'HTTPCode_Target_5XX_Count', reason: 'Threshold Crossed: 3 datapoints were greater than the threshold (5.0).', time: iso(now - 42 * MIN) },
-        analysis: { root_cause: 'Module-level read of ECS metadata env var raises KeyError', confidence: 0.86, severity: 'high', recommended_action: 'rollback', model: 'us.anthropic.claude-haiku-4-5-20251001-v1:0', auto_remediate_allowed: true },
+        analysis: { root_cause: 'Module-level read of ECS metadata env var raises KeyError', confidence: 0.86, severity: 'high', recommended_action: 'rollback', model: 'au.anthropic.claude-haiku-4-5-20251001-v1:0', auto_remediate_allowed: true },
         remediation: { action: 'rollback', status: 'done', detail: 'Rolled back to aiops-app:13' },
       }),
 
@@ -108,7 +108,7 @@ Plan: **3** to create, **2** to update, **0** to delete, **1** to replace.
         layer: 'platform', risk_score: 58, risk_level: 'medium', verdict: 'needs_human',
         counts: { create: 3, update: 2, delete: 0, replace: 1 },
         security: { checkov_failed: 2, top: ['CKV_AWS_355', 'CKV_AWS_338'] },
-        ai: { model: 'us.anthropic.claude-haiku-4-5-20251001-v1:0', used: true }, pr: 31,
+        ai: { model: 'au.anthropic.claude-haiku-4-5-20251001-v1:0', used: true }, pr: 31,
       }),
 
     ev(96, 'drift', 'high', 'Drift on platform: 2 resources changed outside Terraform', 'codepipeline',
@@ -173,7 +173,7 @@ CPU on both tasks held at 97% while a load test ran from a single client. Reques
       {
         incident_id: 'inc-19ab44',
         alarm: { name: 'aiops-demo-latency-p95', state: 'ALARM', metric: 'TargetResponseTime', time: iso(now - 312 * MIN) },
-        analysis: { confidence: 0.78, recommended_action: 'scale_out', model: 'us.anthropic.claude-haiku-4-5-20251001-v1:0' },
+        analysis: { confidence: 0.78, recommended_action: 'scale_out', model: 'au.anthropic.claude-haiku-4-5-20251001-v1:0' },
         remediation: { action: 'scale_out', status: 'done', detail: 'desired 2 -> 3' },
       }),
 
@@ -300,7 +300,7 @@ export function createMockServer(params) {
       },
     pipeline: { name: 'aiops-pipeline', latest: { status: 'Succeeded', started_at: iso(now - 20 * MIN), commit: '9f3c2ab' } },
     budget: { limit: 10, actual: 3.42, forecast: 6.1 },
-    models: { fast: 'us.anthropic.claude-haiku-4-5-20251001-v1:0', deep: 'us.anthropic.claude-haiku-4-5-20251001-v1:0' },
+    models: { fast: 'au.anthropic.claude-haiku-4-5-20251001-v1:0', deep: 'au.anthropic.claude-haiku-4-5-20251001-v1:0' },
     auto_remediate: true,
     tdRev: 14,
   };

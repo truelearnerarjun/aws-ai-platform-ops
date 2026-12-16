@@ -13,7 +13,7 @@ terraform {
   # the bucket it just created (chicken-and-egg solved without manual console work).
   backend "s3" {
     key          = "bootstrap/terraform.tfstate"
-    region       = "us-east-1"
+    region       = "ap-southeast-2"
     encrypt      = true
     use_lockfile = true
   }

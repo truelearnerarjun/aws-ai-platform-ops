@@ -66,7 +66,7 @@ data "aws_iam_policy_document" "ci_common" {
     sid     = "ClaudeOnBedrock"
     actions = ["bedrock:InvokeModel", "bedrock:InvokeModelWithResponseStream"]
     resources = [
-      "arn:${local.p}:bedrock:*:${local.account_id}:inference-profile/us.anthropic.claude-*",
+      "arn:${local.p}:bedrock:*:${local.account_id}:inference-profile/*anthropic.claude-*",
       "arn:${local.p}:bedrock:*::foundation-model/anthropic.claude-*",
     ]
   }

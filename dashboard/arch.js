@@ -14,8 +14,8 @@ const NODES = [
   // Runtime
   { id: 'net', x: 16, y: 186, w: 150, h: 56, t: 'Visitors', s: 'public internet', lane: 'demo' },
   { id: 'alb', x: 236, y: 186, w: 150, h: 56, t: 'ALB + WAF', s: 'health checks, rate limit', lane: 'demo' },
-  { id: 'ecs1', x: 440, y: 150, w: 220, h: 52, t: 'ECS Fargate task', s: 'us-east-1a', lane: 'demo' },
-  { id: 'ecs2', x: 440, y: 226, w: 220, h: 52, t: 'ECS Fargate task', s: 'us-east-1b', lane: 'demo' },
+  { id: 'ecs1', x: 440, y: 150, w: 220, h: 52, t: 'ECS Fargate task', s: 'ap-southeast-2a', lane: 'demo' },
+  { id: 'ecs2', x: 440, y: 226, w: 220, h: 52, t: 'ECS Fargate task', s: 'ap-southeast-2b', lane: 'demo' },
   { id: 'rem', x: 760, y: 186, w: 184, h: 56, t: 'Guarded remediation', s: 'scale out, rollback, redeploy', lane: 'always' },
   // AI incident loop
   { id: 'cw', x: 16, y: 346, w: 150, h: 56, t: 'CloudWatch alarms', s: '5xx, latency, CPU', lane: 'always' },

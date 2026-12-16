@@ -5,7 +5,7 @@ variable "project" {
 
 variable "region" {
   type    = string
-  default = "us-east-1"
+  default = "ap-southeast-2"
 }
 
 variable "github_repo" {
@@ -27,12 +27,12 @@ variable "vpc_cidr" {
 
 variable "model_fast" {
   type    = string
-  default = "us.anthropic.claude-haiku-4-5-20251001-v1:0"
+  default = "au.anthropic.claude-haiku-4-5-20251001-v1:0"
 }
 
 variable "model_deep" {
   type    = string
-  default = "us.anthropic.claude-haiku-4-5-20251001-v1:0"
+  default = "au.anthropic.claude-haiku-4-5-20251001-v1:0"
 }
 
 variable "auto_remediate" {

@@ -10,11 +10,11 @@ fix it here first.
 | Item | Value |
 |---|---|
 | Project prefix (`var.project`) | `aiops` |
-| Region | `us-east-1` |
+| Region | `ap-southeast-2` (Sydney) |
 | Terraform | `1.14.x` (pinned `~> 1.14.0`), AWS provider `~> 6.0` |
 | Python (Lambda + CI) | 3.13, **stdlib + boto3 only** (boto3 is in the Lambda runtime) |
-| Fast model (chat, log triage) | `us.anthropic.claude-haiku-4-5-20251001-v1:0` (env `MODEL_FAST`) |
-| Deep model (plan review, RCA, drift) | `us.anthropic.claude-haiku-4-5-20251001-v1:0` (env `MODEL_DEEP`) |
+| Fast model (chat, log triage) | `au.anthropic.claude-haiku-4-5-20251001-v1:0` (env `MODEL_FAST`) |
+| Deep model (plan review, RCA, drift) | `au.anthropic.claude-haiku-4-5-20251001-v1:0` (env `MODEL_DEEP`) |
 | Bedrock API | `bedrock-runtime` **Converse** API only |
 | Common tags | `Project=aiops`, `ManagedBy=terraform`, `Layer=<bootstrap/platform/demo>`, `Repo=aws-ai-platform-ops` |
 
@@ -51,7 +51,7 @@ The demo layer reads platform outputs through `terraform_remote_state`.
 ### `/aiops/demo/state` JSON (written by the demo CodeBuild job)
 
 ```json
-{"up": true, "url": "http://aiops-demo-alb-123.us-east-1.elb.amazonaws.com",
+{"up": true, "url": "http://aiops-demo-alb-123.ap-southeast-2.elb.amazonaws.com",
  "expires_at": "2026-12-16T18:00:00Z", "image_tag": "abc1234",
  "cluster": "aiops", "service": "aiops-app", "updated_at": "2026-12-16T14:00:00Z"}
 ```

@@ -5,10 +5,12 @@
 #>
 param(
   [string] $AwsProfile = $env:AWS_PROFILE,
+  [string] $Region = "ap-southeast-2",
   [switch] $IncludeBootstrap
 )
 $ErrorActionPreference = "Stop"
 if ($AwsProfile) { $env:AWS_PROFILE = $AwsProfile }
+$env:AWS_REGION = $Region; $env:AWS_DEFAULT_REGION = $Region
 $root = Split-Path -Parent $PSScriptRoot
 $account = aws sts get-caller-identity --query Account --output text
 $bucket = "aiops-tfstate-$account"

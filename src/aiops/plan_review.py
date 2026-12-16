@@ -384,7 +384,8 @@ def review_plan(plan: dict[str, Any], *, layer: str, checkov_data: Any = None) -
     delta, cost_items = estimate_cost(changes)
     cost_text = (
         f"Estimated fixed monthly delta: **{'+' if delta >= 0 else '-'}${abs(delta):,.2f}** "
-        "(list prices, us-east-1, excludes usage-based charges such as Fargate, data transfer and requests)."
+        "(approximate us-east-1 list prices; Sydney runs roughly 10-25% higher. "
+        "Excludes usage-based charges such as Fargate, data transfer and requests)."
     )
     det = deterministic_risk(counts, findings)
 

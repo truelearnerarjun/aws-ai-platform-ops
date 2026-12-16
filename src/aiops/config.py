@@ -9,7 +9,7 @@ from __future__ import annotations
 import os
 from dataclasses import dataclass
 
-DEFAULT_REGION = "us-east-1"
+DEFAULT_REGION = "ap-southeast-2"
 
 
 @dataclass(frozen=True, slots=True)
@@ -60,8 +60,8 @@ def load() -> Settings:
         region=_str("AWS_REGION", _str("AWS_DEFAULT_REGION", DEFAULT_REGION)),
         events_table=_str("EVENTS_TABLE", f"{project}-events"),
         sns_topic_arn=_str("SNS_TOPIC_ARN", ""),
-        model_fast=_str("MODEL_FAST", "us.anthropic.claude-haiku-4-5-20251001-v1:0"),
-        model_deep=_str("MODEL_DEEP", "us.anthropic.claude-haiku-4-5-20251001-v1:0"),
+        model_fast=_str("MODEL_FAST", "au.anthropic.claude-haiku-4-5-20251001-v1:0"),
+        model_deep=_str("MODEL_DEEP", "au.anthropic.claude-haiku-4-5-20251001-v1:0"),
         ops_key_param=_str("OPS_KEY_PARAM", f"/{project}/ops-api-key"),
         chaos_key_param=_str("CHAOS_KEY_PARAM", f"/{project}/chaos-key"),
         demo_state_param=_str("DEMO_STATE_PARAM", f"/{project}/demo/state"),
