@@ -106,7 +106,8 @@ if "rollback" not in last.get("description", "").lower():
 assert any(r["status"] == "failed" for r in hist if r["revision"] > good), "no failed revision recorded"
 print(f"rolled back: revision {last['revision']} = {last['description']}")
 PY
-if k get deploy "$RELEASE-aiops-app" -o jsonpath='{.spec.template.spec.containers[0].env}' | grep -q 9999; then
+# Look only at the PORT variable: a bare grep for 9999 can match the image tag in APP_VERSION.
+if [[ -n "$(k get deploy "$RELEASE-aiops-app" -o jsonpath='{.spec.template.spec.containers[0].env[?(@.name=="PORT")].value}')" ]]; then
   echo "FAIL: the bad config is still live"; exit 1
 fi
 (( $(ready_pods) >= 2 )) || { echo "FAIL: fewer than 2 ready pods after rollback"; exit 1; }
