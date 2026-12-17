@@ -1,0 +1,13 @@
+# Checkov for the Helm chart (k8s/aiops-app), rendered with its default values.
+# Same rule as .checkov.yaml: a hard gate in CI, and every skip is a documented trade-off.
+framework:
+  - helm
+compact: true
+quiet: true
+skip-check:
+  - CKV_K8S_21   # "default namespace": the chart uses .Release.Namespace, which renders as "default"
+                 # in a scan. It is installed into its own namespace that enforces Pod Security "restricted".
+  - CKV_K8S_43   # Image digest: ECR tags are IMMUTABLE (git SHA) and scanned on push; kind loads a local build.
+  - CKV_K8S_15   # imagePullPolicy Always: pointless with immutable tags, and kind needs Never for local images.
+  - CKV_K8S_35   # Secret as env var: CHAOS_KEY is injected exactly like the ECS task's SSM secret; the app
+                 # reads it once at start-up and never logs it. The pod mounts no service-account token.

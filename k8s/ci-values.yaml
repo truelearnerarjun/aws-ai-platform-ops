@@ -1,0 +1,6 @@
+# Overrides for the throwaway kind cluster in CI.
+image:
+  repository: aiops-app
+  pullPolicy: Never          # the image is built in the job and loaded with `kind load`
+autoscaling:
+  enabled: false             # kind has no metrics-server
