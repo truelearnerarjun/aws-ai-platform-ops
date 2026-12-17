@@ -28,6 +28,10 @@ alarm fires: it collects the evidence, finds the root cause and applies a guarde
 
 ## Architecture
 
+![Architecture: delivery pipeline with Claude plan review, the always-on AI ops plane, and the short-lived demo layer](docs/architecture.png)
+
+The same flow as a diagram you can edit:
+
 ```mermaid
 flowchart LR
   subgraph Delivery
