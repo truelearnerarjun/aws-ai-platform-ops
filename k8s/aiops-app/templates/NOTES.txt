@@ -1,0 +1,5 @@
+aiops-app {{ include "aiops-app.tag" . }} is deployed as {{ include "aiops-app.fullname" . }} in {{ .Release.Namespace }}.
+
+Check it from inside the cluster:   helm test {{ .Release.Name }} -n {{ .Release.Namespace }}
+Watch the self-healing:            kubectl get pods -n {{ .Release.Namespace }} -l app.kubernetes.io/instance={{ .Release.Name }} -w
+Roll back a release by hand:       helm rollback {{ .Release.Name }} -n {{ .Release.Namespace }}

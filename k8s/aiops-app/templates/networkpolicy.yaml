@@ -1,0 +1,64 @@
+{{- if .Values.networkPolicy.enabled }}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "aiops-app.fullname" . }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "aiops-app.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "aiops-app.selectorLabels" . | nindent 6 }}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - ports:
+        - port: http
+          protocol: TCP
+      from:
+        - podSelector:
+            matchLabels:
+              {{ .Values.networkPolicy.clientLabel }}: "true"
+        {{- range .Values.networkPolicy.allowFromNamespaces }}
+        - namespaceSelector:
+            matchLabels:
+              {{- toYaml . | nindent 14 }}
+        {{- end }}
+  # No egress rules: the app never calls out, so every outbound connection is denied.
+  egress: []
+{{- end }}
+{{- if .Values.networkPolicy.enabled }}
+---
+# Clients (the helm test pod, the CI traffic probe) are locked down too:
+# nothing may call them, and they may only reach the app and cluster DNS.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "aiops-app.fullname" . }}-clients
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "aiops-app.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{ .Values.networkPolicy.clientLabel }}: "true"
+  policyTypes: [Ingress, Egress]
+  ingress: []
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              {{- include "aiops-app.selectorLabels" . | nindent 14 }}
+      ports:
+        - port: {{ .Values.containerPort }}
+          protocol: TCP
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+      ports:
+        - port: 53
+          protocol: UDP
+        - port: 53
+          protocol: TCP
+{{- end }}

@@ -19,7 +19,7 @@ phases:
       - terraform fmt -check -recursive -diff infra
       - echo "== terraform validate (all layers)"
       - |
-        for layer in bootstrap platform demo; do
+        for layer in bootstrap platform demo eks; do
           (cd "infra/$layer" && terraform init -backend=false -input=false -no-color >/dev/null && terraform validate -no-color)
         done
       - echo "== tflint"

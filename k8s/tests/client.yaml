@@ -1,0 +1,27 @@
+# A long-lived in-cluster client used by resilience.sh. It carries the label the app's
+# NetworkPolicy allows, and it passes the "restricted" Pod Security Standard like the app.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: client
+  labels:
+    aiops.io/client: "true"
+spec:
+  automountServiceAccountToken: false
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 10001
+    runAsGroup: 10001
+    seccompProfile: { type: RuntimeDefault }
+  containers:
+    - name: client
+      image: IMAGE_PLACEHOLDER
+      imagePullPolicy: Never
+      command: ["python", "-c", "import time\nwhile True: time.sleep(3600)"]
+      securityContext:
+        allowPrivilegeEscalation: false
+        readOnlyRootFilesystem: true
+        capabilities: { drop: ["ALL"] }
+      resources:
+        requests: { cpu: 50m, memory: 32Mi }
+        limits: { cpu: 250m, memory: 64Mi }

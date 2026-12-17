@@ -31,7 +31,7 @@ jobs:
 
       - name: terraform validate (all layers)
         run: |
-          for layer in bootstrap platform demo; do
+          for layer in bootstrap platform demo eks; do
             (cd "infra/$layer" && terraform init -backend=false -input=false -no-color >/dev/null && terraform validate -no-color)
           done
 
@@ -59,6 +59,60 @@ jobs:
 
       - name: Build app image
         run: docker build -t aiops-app:ci app
+
+  k8s:
+    name: Kubernetes self-healing test (kind)
+    needs: static
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      HELM_VERSION: v4.2.2
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: azure/setup-helm@v4
+        with:
+          version: ${{ env.HELM_VERSION }}
+
+      - name: helm lint
+        run: helm lint k8s/aiops-app -f k8s/ci-values.yaml
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Checkov (Helm chart)
+        run: |
+          pip install --quiet checkov
+          checkov -d k8s/aiops-app --config-file .checkov-k8s.yaml
+
+      - name: Build app image
+        run: docker build -t "aiops-app:${GITHUB_SHA::12}" app
+
+      - uses: helm/kind-action@v1
+        with:
+          cluster_name: aiops
+
+      - name: Load image into kind
+        run: kind load docker-image "aiops-app:${GITHUB_SHA::12}" --name aiops
+
+      - name: Crash test + bad-release rollback test
+        env:
+          KCTX: kind-aiops
+        run: IMAGE_TAG="${GITHUB_SHA::12}" bash k8s/tests/resilience.sh
+
+      - name: Cluster state on failure
+        if: failure()
+        run: |
+          kubectl --context kind-aiops -n aiops get all,events --sort-by=.lastTimestamp || true
+          helm --kube-context kind-aiops -n aiops history aiops || true
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: k8s-resilience
+          path: reports/k8s-resilience.md
+          if-no-files-found: ignore
 
   ai-plan-review:
     name: Terraform plan + Claude review

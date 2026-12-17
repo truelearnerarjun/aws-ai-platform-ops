@@ -1,0 +1,13 @@
+apiVersion: v2
+name: aiops-app
+description: >-
+  The aiops demo service on Kubernetes. Same container image as the ECS Fargate deployment,
+  with the same hardening (non-root, read-only root filesystem) plus Kubernetes-native
+  self-healing: probes, a PodDisruptionBudget, zero-downtime rolling updates and autoscaling.
+type: application
+version: 0.1.0
+appVersion: "ci"
+home: https://github.com/truelearnerarjun/aws-ai-platform-ops
+sources:
+  - https://github.com/truelearnerarjun/aws-ai-platform-ops
+keywords: [aiops, sre, self-healing, chaos]
