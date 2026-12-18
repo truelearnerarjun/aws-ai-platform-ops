@@ -8,7 +8,9 @@ param(
   [string] $Region = "ap-southeast-2",
   [switch] $IncludeBootstrap
 )
-$ErrorActionPreference = "Stop"
+# Native tools (aws, terraform) write warnings to stderr; failures are caught by explicit
+# $LASTEXITCODE checks instead, so stderr output never aborts the run by itself.
+$ErrorActionPreference = "Continue"
 if ($AwsProfile) { $env:AWS_PROFILE = $AwsProfile }
 $env:AWS_REGION = $Region; $env:AWS_DEFAULT_REGION = $Region
 $root = Split-Path -Parent $PSScriptRoot

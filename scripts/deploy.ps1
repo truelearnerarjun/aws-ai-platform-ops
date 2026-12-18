@@ -12,7 +12,9 @@ param(
   [string] $Region = "ap-southeast-2",
   [string] $GithubRepo = "truelearnerarjun/aws-ai-platform-ops"
 )
-$ErrorActionPreference = "Stop"
+# Native tools (aws, terraform) write warnings to stderr; failures are caught by explicit
+# $LASTEXITCODE checks instead, so stderr output never aborts the run by itself.
+$ErrorActionPreference = "Continue"
 if ($AwsProfile) { $env:AWS_PROFILE = $AwsProfile }
 $env:AWS_REGION = $Region; $env:AWS_DEFAULT_REGION = $Region
 $root = Split-Path -Parent $PSScriptRoot
@@ -68,9 +70,11 @@ Push-Location (Join-Path $root "infra/platform")
 $console = terraform output -raw console_url
 $conn = terraform output -raw github_connection_status
 $keyParam = terraform output -raw ops_key_param
+if ($LASTEXITCODE -ne 0 -or -not $console -or -not $keyParam) { Pop-Location; throw "terraform output failed in infra/platform; the deploy may be incomplete." }
 Pop-Location
 Push-Location $bootstrapDir
 $ghRole = terraform output -raw github_actions_role_arn
+if ($LASTEXITCODE -ne 0 -or -not $ghRole) { Pop-Location; throw "terraform output failed in the bootstrap stack; the deploy may be incomplete." }
 Pop-Location
 
 Write-Host ""

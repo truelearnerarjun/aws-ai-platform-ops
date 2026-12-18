@@ -20,9 +20,9 @@ jobs:
     name: Lint, scan, test
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
-      - uses: hashicorp/setup-terraform@v3
+      - uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3
         with:
           terraform_version: ${{ env.TF_VERSION }}
 
@@ -35,7 +35,7 @@ jobs:
             (cd "infra/$layer" && terraform init -backend=false -input=false -no-color >/dev/null && terraform validate -no-color)
           done
 
-      - uses: terraform-linters/setup-tflint@v4
+      - uses: terraform-linters/setup-tflint@6e87008f9dd1fe3e34e66aca6c97b4a69f72a7f4 # v4
       - name: tflint
         env:
           # Authenticated plugin download; the anonymous GitHub API limit is shared per runner IP.
@@ -45,12 +45,12 @@ jobs:
           tflint --recursive --chdir infra --config "$PWD/.tflint.hcl" --format compact
 
       - name: Checkov
-        uses: bridgecrewio/checkov-action@v12
+        uses: bridgecrewio/checkov-action@172e92467db810283fc976574dcdd08a704bc432 # v12
         with:
           directory: infra
           config_file: .checkov.yaml
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.13"
 
@@ -71,16 +71,16 @@ jobs:
     env:
       HELM_VERSION: v4.2.2
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
-      - uses: azure/setup-helm@v4
+      - uses: azure/setup-helm@bf6a7d304bc2fdb57e0331155b7ebf2c504acf0a # v4
         with:
           version: ${{ env.HELM_VERSION }}
 
       - name: helm lint
         run: helm lint k8s/aiops-app -f k8s/ci-values.yaml
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.13"
 
@@ -92,7 +92,7 @@ jobs:
       - name: Build app image
         run: docker build -t "aiops-app:${GITHUB_SHA::12}" app
 
-      - uses: helm/kind-action@v1
+      - uses: helm/kind-action@0b5c88445f37b7e12a2ce1ecca7805b9046a74db # v1
         with:
           cluster_name: aiops
 
@@ -110,7 +110,7 @@ jobs:
           kubectl --context kind-aiops -n aiops get all,events --sort-by=.lastTimestamp || true
           helm --kube-context kind-aiops -n aiops history aiops || true
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
           name: k8s-resilience
@@ -127,19 +127,19 @@ jobs:
       id-token: write       # OIDC to AWS, no stored keys
       pull-requests: write  # sticky review comment
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
-      - uses: aws-actions/configure-aws-credentials@v4
+      - uses: aws-actions/configure-aws-credentials@ff717079ee2060e4bcee96c4779b553acc87447c # v4
         with:
           role-to-assume: ${{ vars.AWS_ROLE_ARN }}
           aws-region: ap-southeast-2
 
-      - uses: hashicorp/setup-terraform@v3
+      - uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3
         with:
           terraform_version: ${{ env.TF_VERSION }}
           terraform_wrapper: false
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.13"
 
@@ -185,7 +185,7 @@ jobs:
           echo "Risk level: $level"
           [[ "$level" != "critical" ]]
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
           name: plan-review
