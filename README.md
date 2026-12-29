@@ -28,7 +28,7 @@ a crashed pod must restart while traffic keeps flowing, and a broken release mus
 | 💬 | **ChatOps AI SRE** | "Why did the last incident happen?" Claude answers using read-only tools (ECS, CloudWatch metrics, Logs Insights, pipeline state, budget, event history) and shows which tools it used. |
 | 🧪 | **Chaos Lab** | Inject 5xx errors, latency, CPU burn or a crash from the console and watch the AI responder detect, diagnose and fix it in real time. |
 | ☸️ | **Kubernetes self-healing, tested on every PR** | A Helm chart for the same image, hardened to the `restricted` Pod Security Standard. CI spins up a throwaway kind cluster, sends in-cluster traffic, then (1) crashes a pod with the chaos endpoint and checks that readiness pulls it, the container restarts and traffic keeps flowing, and (2) ships a misconfigured release and checks that Helm rolls it back on its own. An opt-in EKS layer runs the same chart on AWS. |
-| 💸 | **Demo mode economics** | ALB, WAF and Fargate exist only while you demo them. One click launches the demo; EventBridge Scheduler destroys it after 1–4 h. The always-on layer idles at about $0. |
+| 💸 | **Demo mode economics** | ALB, WAF and Fargate are a separate layer, so you can destroy them when you aren't demoing. The code includes console Launch and Tear down buttons and a 1–4 h shutdown timer, but they need a CodeBuild project that isn't set up in my account yet, so I run Terraform by hand. Left running, the layer costs about $1.75 a day. The always-on layer idles at about $0. |
 
 ## Architecture
 
@@ -47,7 +47,7 @@ flowchart LR
     A --> D[Apply exact plan<br/>build arm64 image → ECR]
   end
 
-  subgraph Demo["Demo layer (ephemeral, auto-teardown)"]
+  subgraph Demo["Demo layer (ephemeral)"]
     U[Visitors] --> WAF[WAF<br/>managed rules + rate limit] --> ALB[ALB · 2 AZ]
     ALB --> T1[Fargate task AZ-a]
     ALB --> T2[Fargate task AZ-b · Spot]
@@ -80,7 +80,7 @@ flowchart LR
 
 | Layer | Contents | Lifetime | Who applies it |
 |---|---|---|---|
-| `infra/bootstrap` | State bucket (S3 native locking, versioned, TLS-only), GitHub OIDC provider, CI roles, $10 budget, ML cost-anomaly alerts | once | you, via `scripts/deploy.ps1` |
+| `infra/bootstrap` | State bucket (S3 native locking, versioned, TLS-only), GitHub OIDC provider, CI roles, $10 monthly budget alert (emails only, it doesn't stop anything), ML cost-anomaly alerts | once | you, via `scripts/deploy.ps1` |
 | `infra/platform` | VPC (2 AZ, public + isolated tiers, flow logs, S3 gateway endpoint), ECR, ECS cluster, AI Lambdas, Step Functions, DynamoDB, SNS, CloudFront console, CodePipeline | always on | CodePipeline, after AI review + human approval |
 | `infra/demo` | ALB, WAF, Fargate service (arm64, Spot mix), autoscaling, alarms, CloudWatch dashboard | hours | the `aiops-demo` CodeBuild job; destroyed by EventBridge Scheduler |
 | `infra/eks` | **Opt-in.** EKS control plane (API limited to your IP, audit logs, access entries), Spot Graviton node group with IMDSv2, metrics-server | hours, only when you choose | you, by hand; validated and scanned in CI, never applied by the pipeline |
@@ -178,14 +178,17 @@ model_deep = "au.anthropic.claude-haiku-4-5-20251001-v1:0"
 | State | Approx. cost |
 |---|---|
 | Platform idle (Lambda, DynamoDB on-demand, S3, CloudFront, Step Functions, ECS cluster with no tasks) | **~$0–1 / month** (mostly free tier) |
-| Demo running (ALB + WAF + 2 Fargate arm64 tasks with Spot mix + 4 public IPv4) | **~$0.06–0.10 / hour** (Sydney pricing) |
+| Demo running (ALB + WAF + 2 Fargate arm64 tasks with Spot mix + 4 public IPv4) | **~$0.073 / hour**: about $1.75 a day, or $53 a month if left on (billed usage in Sydney, December 2026, before traffic) |
 | Kubernetes test in CI (kind on a GitHub runner) | **$0** |
 | Opt-in EKS (control plane + 2 Spot `t4g` nodes), only while you run it | **~$0.13–0.15 / hour** |
 | AI calls (Haiku 4.5) | fractions of a cent to about a cent each |
 
 Choices that keep it near $0: no NAT gateway (tasks get public IPs, but the security group accepts traffic only from the ALB),
 no interface VPC endpoints, no CMKs, no CloudTrail trail (the drift doctor uses the free 90-day `LookupEvents` history),
-Graviton everywhere, Fargate Spot, and automatic teardown of the demo layer.
+Graviton everywhere, Fargate Spot, and a demo layer that can be destroyed on its own.
+
+**Two limits to know about.** A demo started with `terraform apply` never shuts itself down, so destroy it yourself. The $10
+budget counts cost after AWS credits, so while credits cover the bill it reads $0 and sends no alert.
 
 ## Deploy
 
@@ -206,6 +209,7 @@ just created. Then it applies `platform` and prints the console URL and the rema
 2. **AWS Console → Developer Tools → Connections → `aiops-github` → Update pending connection.** AWS requires this one OAuth click.
 3. Set these GitHub repository variables: `AWS_ROLE_ARN`, `STATE_BUCKET`, `AWS_ACCOUNT_ID`, and the secret `ALERT_EMAIL`.
 4. Open the console, add the operator key (`aws ssm get-parameter --with-decryption --name /aiops/ops-api-key`) and click **Launch demo**.
+   This needs the `aiops-demo` CodeBuild project; without it, start the demo with Terraform ([commands](commands/README.md), section 6).
 
 Tear down everything: `./scripts/teardown.ps1`
 
