@@ -83,7 +83,7 @@ Then check section 1 again until health says ok and the alarm is back to OK.
 
 ## 6. Start and stop the demo layer
 
-The demo layer (load balancer, WAF, Fargate) costs about $0.073 an hour ($1.75 a day). **Started with the commands below, it does not delete itself:** `expires_at` is only a tag here. Run the stop command when you're done. Only the console's launch button sets a shutdown timer.
+The demo layer (load balancer, WAF, Fargate) costs about $0.073 an hour ($1.75 a day). **Started with the commands below, it does not delete itself:** `expires_at` is only a tag here. Run the stop command when you're done.
 
 ```powershell
 cd infra/demo
